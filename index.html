@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agent-with-TTS：12小时从零到生产</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0a0a0f;
+            --bg-card: #12121a;
+            --bg-hover: #1a1a25;
+            --accent-blue: #3b82f6;
+            --accent-purple: #8b5cf6;
+            --accent-green: #10b981;
+            --accent-orange: #f59e0b;
+            --accent-red: #ef4444;
+            --accent-cyan: #06b6d4;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border: #1e293b;
+            --gradient-1: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            --gradient-2: linear-gradient(135deg, #10b981, #06b6d4);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            line-height: 1.7;
+            overflow-x: hidden;
+        }
+
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 30% 30%, rgba(59, 130, 246, 0.15) 0%, transparent 50%),
+                        radial-gradient(circle at 70% 70%, rgba(139, 92, 246, 0.15) 0%, transparent 50%);
+            animation: pulse 8s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 0.5; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 1;
+            max-width: 900px;
+        }
+
+        .badge {
+            display: inline-block;
+            background: var(--gradient-1);
+            padding: 0.5rem 1.5rem;
+            border-radius: 50px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 2rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .hero h1 {
+            font-size: clamp(2.5rem, 8vw, 5rem);
+            font-weight: 900;
+            margin-bottom: 1.5rem;
+            background: linear-gradient(135deg, #fff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero h1 span {
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            background-clip: text;
+        }
+
+        .hero-subtitle {
+            font-size: 1.25rem;
+            color: var(--text-secondary);
+            margin-bottom: 3rem;
+        }
+
+        .stats-row {
+            display: flex;
+            justify-content: center;
+            gap: 3rem;
+            flex-wrap: wrap;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 3rem;
+            font-weight: 900;
+            background: var(--gradient-2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .timeline-section {
+            padding: 6rem 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .section-header {
+            text-align: center;
+            margin-bottom: 4rem;
+        }
+
+        .section-header h2 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+        }
+
+        .timeline {
+            position: relative;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 2px;
+            height: 100%;
+            background: linear-gradient(to bottom, var(--accent-blue), var(--accent-purple), var(--accent-green));
+        }
+
+        @media (max-width: 768px) {
+            .timeline::before {
+                left: 20px;
+            }
+        }
+
+        .phase {
+            position: relative;
+            margin-bottom: 4rem;
+        }
+
+        .phase:nth-child(odd) .phase-content {
+            margin-left: 55%;
+        }
+
+        .phase:nth-child(even) .phase-content {
+            margin-right: 55%;
+            text-align: right;
+        }
+
+        @media (max-width: 768px) {
+            .phase:nth-child(odd) .phase-content,
+            .phase:nth-child(even) .phase-content {
+                margin-left: 60px;
+                margin-right: 0;
+                text-align: left;
+            }
+        }
+
+        .phase-marker {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: 700;
+            z-index: 2;
+            box-shadow: 0 0 30px rgba(59, 130, 246, 0.3);
+        }
+
+        @media (max-width: 768px) {
+            .phase-marker {
+                left: 20px;
+                width: 40px;
+                height: 40px;
+                font-size: 1rem;
+            }
+        }
+
+        .phase-1 .phase-marker { background: var(--gradient-1); }
+        .phase-2 .phase-marker { background: linear-gradient(135deg, #f59e0b, #ef4444); }
+        .phase-3 .phase-marker { background: linear-gradient(135deg, #10b981, #3b82f6); }
+        .phase-4 .phase-marker { background: linear-gradient(135deg, #8b5cf6, #ec4899); }
+        .phase-5 .phase-marker { background: linear-gradient(135deg, #06b6d4, #10b981); }
+        .phase-6 .phase-marker { background: linear-gradient(135deg, #f59e0b, #10b981); }
+
+        .phase-content {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2rem;
+            transition: all 0.3s ease;
+        }
+
+        .phase-content:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            border-color: var(--accent-blue);
+        }
+
+        .phase-time {
+            display: inline-block;
+            background: var(--bg-hover);
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            font-family: 'JetBrains Mono', monospace;
+            margin-bottom: 1rem;
+        }
+
+        .phase-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .phase:nth-child(even) .phase-title {
+            justify-content: flex-end;
+        }
+
+        @media (max-width: 768px) {
+            .phase:nth-child(even) .phase-title {
+                justify-content: flex-start;
+            }
+        }
+
+        .commits {
+            margin-bottom: 1.5rem;
+        }
+
+        .commit {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .commit:last-child {
+            border-bottom: none;
+        }
+
+        .phase:nth-child(even) .commit {
+            flex-direction: row-reverse;
+            text-align: right;
+        }
+
+        @media (max-width: 768px) {
+            .phase:nth-child(even) .commit {
+                flex-direction: row;
+                text-align: left;
+            }
+        }
+
+        .commit-hash {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            color: var(--accent-cyan);
+            background: rgba(6, 182, 212, 0.1);
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            flex-shrink: 0;
+        }
+
+        .commit-msg {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        .pitfall, .decision, .achievement {
+            padding: 1rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+            font-size: 0.95rem;
+        }
+
+        .pitfall {
+            background: rgba(239, 68, 68, 0.1);
+            border-left: 3px solid var(--accent-red);
+        }
+
+        .decision {
+            background: rgba(59, 130, 246, 0.1);
+            border-left: 3px solid var(--accent-blue);
+        }
+
+        .achievement {
+            background: rgba(16, 185, 129, 0.1);
+            border-left: 3px solid var(--accent-green);
+        }
+
+        .phase:nth-child(even) .pitfall,
+        .phase:nth-child(even) .decision,
+        .phase:nth-child(even) .achievement {
+            border-left: none;
+            border-right: 3px solid;
+        }
+
+        .phase:nth-child(even) .pitfall { border-right-color: var(--accent-red); }
+        .phase:nth-child(even) .decision { border-right-color: var(--accent-blue); }
+        .phase:nth-child(even) .achievement { border-right-color: var(--accent-green); }
+
+        @media (max-width: 768px) {
+            .phase:nth-child(even) .pitfall,
+            .phase:nth-child(even) .decision,
+            .phase:nth-child(even) .achievement {
+                border-right: none;
+                border-left: 3px solid;
+            }
+            .phase:nth-child(even) .pitfall { border-left-color: var(--accent-red); }
+            .phase:nth-child(even) .decision { border-left-color: var(--accent-blue); }
+            .phase:nth-child(even) .achievement { border-left-color: var(--accent-green); }
+        }
+
+        .note-label {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .pitfall .note-label { color: var(--accent-red); }
+        .decision .note-label { color: var(--accent-blue); }
+        .achievement .note-label { color: var(--accent-green); }
+
+        /* Final Result Section */
+        .result-section {
+            padding: 6rem 2rem;
+            background: linear-gradient(180deg, transparent 0%, rgba(59, 130, 246, 0.05) 50%, transparent 100%);
+        }
+
+        .result-container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .result-header {
+            text-align: center;
+            margin-bottom: 4rem;
+        }
+
+        .result-header h2 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+        }
+
+        .result-header p {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .result-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2rem;
+            transition: all 0.3s ease;
+        }
+
+        .result-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent-purple);
+        }
+
+        .result-icon {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .result-card h3 {
+            font-size: 1.25rem;
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+        }
+
+        .result-card ul {
+            list-style: none;
+        }
+
+        .result-card li {
+            color: var(--text-secondary);
+            padding: 0.5rem 0;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .result-card li::before {
+            content: '→';
+            color: var(--accent-green);
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-muted);
+            border-top: 1px solid var(--border);
+        }
+
+        footer p {
+            margin-bottom: 0.5rem;
+        }
+
+        .footer-date {
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--accent-cyan);
+        }
+
+        /* Print styles handled separately */
+    </style>
+</head>
+<body>
+    <section class="hero">
+        <div class="hero-content">
+            <span class="badge">🚀 开发实录</span>
+            <h1>Agent-with-TTS<br><span>12小时从零到生产</span></h1>
+            <p class="hero-subtitle">
+                从 create-next-app 空项目到全栈 AI Agent 应用的完整记录<br>
+                云端持久化 · Vercel 部署 · 生产环境验证通过
+            </p>
+            <div class="stats-row">
+                <div class="stat">
+                    <div class="stat-value">12</div>
+                    <div class="stat-label">小时</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value">24</div>
+                    <div class="stat-label">提交</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value">6</div>
+                    <div class="stat-label">阶段</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value">5</div>
+                    <div class="stat-label">AI 工具</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="timeline-section">
+        <div class="section-header">
+            <h2>⏱️ 开发时间线</h2>
+        </div>
+
+        <div class="timeline">
+            <!-- Phase 1 -->
+            <div class="phase phase-1">
+                <div class="phase-marker">1</div>
+                <div class="phase-content">
+                    <span class="phase-time">12:49 - 13:23</span>
+                    <h3 class="phase-title">🔗 核心对话管线</h3>
+                    <div class="commits">
+                        <div class="commit">
+                            <span class="commit-hash">c19ee53</span>
+                            <span class="commit-msg">Kimi K2.5 流式对话 + Fish Speech TTS + Web Speech API STT</span>
+                        </div>
+                        <div class="commit">
+                            <span class="commit-hash">5378535</span>
+                            <span class="commit-msg">修复 Moonshot API 域名 (api.moonshot.ai → api.moonshot.cn)</span>
+                        </div>
+                    </div>
+                    <div class="pitfall">
+                        <div class="note-label">⚠️ 踩坑</div>
+                        <p>Moonshot 国内域名和国际域名不同，API 调用直接 404</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Phase 2 -->
+            <div class="phase phase-2">
+                <div class="phase-marker">2</div>
+                <div class="phase-content">
+                    <span class="phase-time">15:05 - 16:02</span>
+                    <h3 class="phase-title">🎙️ 语音引擎三次迁移</h3>
+                    <div class="commits">
+                        <div class="commit">
+                            <span class="commit-hash">6527b74</span>
+                            <span class="commit-msg">STT: Web Speech API → SenseVoice 本地模型</span>
+                        </div>
+                        <div class="commit">
+                            <span class="commit-hash">fc7cc41</span>
+                            <span class="commit-msg">STT: SenseVoice 本地 → DashScope Qwen3-ASR-Flash 云端</span>
+                        </div>
+                        <div class="commit">
+                            <span class="commit-hash">5bc206b</span>
+                            <span class="commit-msg">TTS: Fish Speech → DashScope Qwen3-TTS-Flash 云端</span>
+                        </div>
+                        <div class="commit">
+                            <span class="commit-hash">93deffd</span>
+                            <span class="commit-msg">STT 手动发送 + TTS loading spinner + 播放进度条</span>
+                        </div>
+                        <div class="commit">
+                            <span class="commit-hash">94f19cc</span>
+                            <span class="commit-msg">关闭 TTS 自动播放，改为手动点击</span>
+                        </div>
+                    </div>
+                    <div class="pitfall">
+                        <div class="note-label">⚠️ 踩坑</div>
+                        <p>SenseVoice 本地模型依赖重、加载慢。TTS 自动播放体验差（用户还没看完文字就开始读）</p>
+                    </div>
+                    <div class="decision">
+                        <div class="note-label">💡 决策</div>
+                        <p>语音双引擎统一收敛到 DashScope，一个 API Key 搞定 STT + TTS</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Phase 3 -->
+            <div class="phase phase-3">
+                <div class="phase-marker">3</div>
+                <div class="phase-content">
+                    <span class="phase-time">16:15 - 16:50</span>
+                    <h3 class="phase-title">🎨 UI 框架搭建</h3>
+                    <div class="commits">
+                        <div class="commit">
+                            <span class="commit-hash">5063ab3</span>
+                            <span class="commit-msg">统一输入容器：文本框 + 模型选择器 + 附件上传</span>
+                        </div>
+                        <div class="commit">
+                            <span class="commit-hash">4ab440d</span>
+                            <span class="commit-msg">侧边栏：对话历史、主题切换、多会话管理</span>
+                        </div>
+                        <div class="commit">
+                            <span class="commit-hash">a1f5de5</span>
+                            <span class="commit-msg">Markdown 渲染、代码高亮、复制按钮、Toast</span>
+                        </div>
+                        <div class="commit">
+                            <span class="commit-hash">89e9514</span>
+                            <span class="commit-msg">录音计时器 + 3 分钟自动停止安全阀</span>
+                        </div>
+                    </div>
+                    <div class="achievement">
+                        <div class="note-label">🏆 成就</div>
+                        <p>从单轮对话到完整的多会话聊天应用，侧边栏 + 对话管理 + 主题系统一次到位</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Phase 4 -->
+            <div class="phase phase-4">
+                <div class="phase-marker">4</div>
+                <div class="phase-content">
+                    <span class="phase-time">20:15 - 22:27</span>
+                    <h3 class="phase-title">⚡ 高级功能</h3>
+                    <div class="commits">
+                        <div class="commit">
+                            <span class="commit-hash">cbae37d</span>
+                            <span class="commit-msg">多模型切换、设置中心（左右分栏 5 个 Tab）、对话管理增强</span>
+                        </div>
+                        <div class="commit">
+                            <span class="commit-hash">564b96e</span>
+                            <span class="commit-msg">AI Agent 工具系统：搜索、URL 阅读、天气、时间、Todo</span>
+                        </div>
+                        <div class="commit">
+                            <span class="commit-hash">0db1dd2</span>
+                            <span class="commit-msg">TodoWrite 自主规划系统（AI 自动拆解任务 + 侧边栏进度面板）</span>
+                        </div>
+                        <div class="commit">
+                            <span class="commit-hash">d6b0565</span>
+                            <span class="commit-msg">AI SDK v6 工具可见性修复 + reasoning 流式 UX</span>
+                        </div>
+                        <div class="commit">
+                            <span class="commit-hash">7e14158</span>
+                            <span class="commit-msg">时序 parts 渲染 + 可折叠 PlanCard</span>
+                        </div>
+                        <div class="commit">
+                            <span class="commit-hash">dd0f7e4</span>
+                            <span class="commit-msg">侧边栏标题溢出遮挡操作按钮修复</span>
+                        </div>
+                    </div>
+                    <div class="pitfall">
+                        <div class="note-label">⚠️ 踩坑</div>
+                        <p>AI SDK v6 的 dynamic-tool 类型和旧版 tool-* 前缀不兼容，消息 parts 需要统一归一化处理。reasoning 流式传输中计时器冻结时机不对</p>
+                    </div>
+                    <div class="decision">
+                        <div class="note-label">💡 决策</div>
+                        <p>消息 parts 用 NormalizedPart 统一抽象，一套逻辑处理所有消息类型，消除 if/else 泥潭</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Phase 5 -->
+            <div class="phase phase-5">
+                <div class="phase-marker">5</div>
+                <div class="phase-content">
+                    <span class="phase-time">23:28</span>
+                    <h3 class="phase-title">🏗️ 架构重构</h3>
+                    <div class="commits">
+                        <div class="commit">
+                            <span class="commit-hash">5111363</span>
+                            <span class="commit-msg">ToolPlugin 架构 + 逐工具开关 + Observability V1 + OpenTelemetry</span>
+                        </div>
+                    </div>
+                    <div class="achievement">
+                        <div class="note-label">🏆 成就</div>
+                        <p>工具系统从硬编码重构为插件架构 — TOOL_META 注册表 + TOOL_REGISTRY 运行时，新增工具只需一个文件。可观测性系统追踪 input/output tokens、延迟、模型信息</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Phase 6 -->
+            <div class="phase phase-6">
+                <div class="phase-marker">6</div>
+                <div class="phase-content">
+                    <span class="phase-time">00:07 - 00:33</span>
+                    <h3 class="phase-title">☁️ 云端化</h3>
+                    <div class="commits">
+                        <div class="commit">
+                            <span class="commit-hash">eeddaa2</span>
+                            <span class="commit-msg">Supabase Auth + 会话持久化（完整 5 个子阶段）</span>
+                        </div>
+                        <div class="commit">
+                            <span class="commit-hash">8a0dbc4</span>
+                            <span class="commit-msg">侧边栏用户菜单：Claude/ChatGPT 风格 Popover</span>
+                        </div>
+                        <div class="commit">
+                            <span class="commit-hash">8f10d6c</span>
+                            <span class="commit-msg">对话区域居中留白 + 关闭 Dev 指示器</span>
+                        </div>
+                        <div class="commit">
+                            <span class="commit-hash">458b3d4</span>
+                            <span class="commit-msg">设置弹窗加宽</span>
+                        </div>
+                        <div class="commit">
+                            <span class="commit-hash">da600a2</span>
+                            <span class="commit-msg">修复 shadcn sm:max-w-lg 覆盖问题</span>
+                        </div>
+                    </div>
+                    <div class="pitfall">
+                        <div class="note-label">⚠️ 踩坑</div>
+                        <p>• Supabase 默认开启邮件确认 → 注册后 getUser() 返回 null<br>
+                        • .env.local 被 gitignore → Vercel 生产环境无凭证<br>
+                        • useRef&lt;NodeJS.Timeout&gt;() TS 报错 → 需要显式 null 初始值<br>
+                        • shadcn DialogContent 内置 sm:max-w-lg → 必须用同级前缀覆盖</p>
+                    </div>
+                    <div class="decision">
+                        <div class="note-label">💡 决策</div>
+                        <p>• 消息同步采用全量替换（DELETE + INSERT），不做逐条 diff<br>
+                        • Settings 保留 localStorage，不上云<br>
+                        • 服务端铁律：getUser() 验证，绝不用 getSession() 读 JWT</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="result-section">
+        <div class="result-container">
+            <div class="result-header">
+                <h2>🎯 最终成果</h2>
+                <p>24 个提交，从 create-next-app 到生产级 AI Agent 应用</p>
+            </div>
+
+            <div class="result-grid">
+                <div class="result-card">
+                    <div class="result-icon">🔗</div>
+                    <h3>3 条管线</h3>
+                    <ul>
+                        <li>LLM：Kimi K2.5</li>
+                        <li>TTS：DashScope Qwen3-TTS</li>
+                        <li>STT：DashScope Qwen3-ASR</li>
+                    </ul>
+                </div>
+
+                <div class="result-card">
+                    <div class="result-icon">🛠️</div>
+                    <h3>5 个 AI 工具</h3>
+                    <ul>
+                        <li>搜索</li>
+                        <li>URL 阅读</li>
+                        <li>天气查询</li>
+                        <li>时间获取</li>
+                        <li>Todo 规划</li>
+                    </ul>
+                </div>
+
+                <div class="result-card">
+                    <div class="result-icon">👤</div>
+                    <h3>完整用户体系</h3>
+                    <ul>
+                        <li>注册 / 登录 / 登出</li>
+                        <li>路由保护中间件</li>
+                        <li>API auth guard</li>
+                    </ul>
+                </div>
+
+                <div class="result-card">
+                    <div class="result-icon">☁️</div>
+                    <h3>云端持久化</h3>
+                    <ul>
+                        <li>对话跨设备同步</li>
+                        <li>刷新不丢失</li>
+                        <li>Supabase 后端</li>
+                    </ul>
+                </div>
+
+                <div class="result-card">
+                    <div class="result-icon">🔌</div>
+                    <h3>插件架构</h3>
+                    <ul>
+                        <li>ToolPlugin 注册表</li>
+                        <li>新工具一文件到位</li>
+                        <li>逐工具开关</li>
+                    </ul>
+                </div>
+
+                <div class="result-card">
+                    <div class="result-icon">📊</div>
+                    <h3>可观测性</h3>
+                    <ul>
+                        <li>Token 用量追踪</li>
+                        <li>延迟监控</li>
+                        <li>OpenTelemetry</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <p class="footer-date">2026-02-08 12:49 → 2026-02-09 00:33</p>
+        <p>起点：create-next-app 空项目</p>
+        <p>终点：全栈 AI Agent 应用，Vercel + Supabase 生产部署</p>
+    </footer>
+</body>
+</html>

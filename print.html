@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agent-with-TTS：12小时从零到生产 - 打印版</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        @page {
+            size: A4;
+            margin: 15mm;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #fff;
+            color: #1a1a2e;
+            line-height: 1.6;
+            font-size: 10pt;
+        }
+
+        /* Cover Page */
+        .cover {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: white;
+            page-break-after: always;
+            padding: 2cm;
+        }
+
+        .cover-badge {
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            padding: 8px 24px;
+            border-radius: 50px;
+            font-size: 11pt;
+            font-weight: 600;
+            margin-bottom: 2cm;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .cover h1 {
+            font-size: 36pt;
+            font-weight: 900;
+            margin-bottom: 0.5cm;
+            line-height: 1.2;
+        }
+
+        .cover h1 span {
+            color: #60a5fa;
+        }
+
+        .cover-subtitle {
+            font-size: 14pt;
+            color: #94a3b8;
+            margin-bottom: 2cm;
+            max-width: 80%;
+        }
+
+        .cover-stats {
+            display: flex;
+            gap: 2cm;
+            margin-bottom: 2cm;
+        }
+
+        .cover-stat {
+            text-align: center;
+        }
+
+        .cover-stat-value {
+            font-size: 36pt;
+            font-weight: 900;
+            color: #10b981;
+        }
+
+        .cover-stat-label {
+            font-size: 10pt;
+            color: #64748b;
+            text-transform: uppercase;
+        }
+
+        .cover-timeline {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11pt;
+            color: #60a5fa;
+            margin-top: 1cm;
+        }
+
+        .cover-footer {
+            position: absolute;
+            bottom: 2cm;
+            font-size: 9pt;
+            color: #64748b;
+        }
+
+        /* Content Pages */
+        .page {
+            page-break-after: always;
+            padding: 0.5cm 0;
+        }
+
+        .page:last-child {
+            page-break-after: avoid;
+        }
+
+        .page-header {
+            border-bottom: 3px solid #3b82f6;
+            padding-bottom: 0.5cm;
+            margin-bottom: 0.8cm;
+        }
+
+        .page-header h2 {
+            font-size: 18pt;
+            font-weight: 700;
+            color: #1a1a2e;
+        }
+
+        /* Phase Cards */
+        .phase {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 0.6cm;
+            margin-bottom: 0.6cm;
+            page-break-inside: avoid;
+        }
+
+        .phase-header {
+            display: flex;
+            align-items: center;
+            gap: 0.5cm;
+            margin-bottom: 0.4cm;
+        }
+
+        .phase-number {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 12pt;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .phase-1 .phase-number { background: linear-gradient(135deg, #3b82f6, #8b5cf6); }
+        .phase-2 .phase-number { background: linear-gradient(135deg, #f59e0b, #ef4444); }
+        .phase-3 .phase-number { background: linear-gradient(135deg, #10b981, #3b82f6); }
+        .phase-4 .phase-number { background: linear-gradient(135deg, #8b5cf6, #ec4899); }
+        .phase-5 .phase-number { background: linear-gradient(135deg, #06b6d4, #10b981); }
+        .phase-6 .phase-number { background: linear-gradient(135deg, #f59e0b, #10b981); }
+
+        .phase-title {
+            font-size: 13pt;
+            font-weight: 700;
+            color: #1a1a2e;
+        }
+
+        .phase-time {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 9pt;
+            color: #64748b;
+            background: #e2e8f0;
+            padding: 2px 8px;
+            border-radius: 10px;
+            margin-left: auto;
+        }
+
+        .commits-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 0.4cm 0;
+            font-size: 9pt;
+        }
+
+        .commits-table th {
+            text-align: left;
+            padding: 4px 8px;
+            background: #e2e8f0;
+            font-weight: 600;
+            color: #475569;
+        }
+
+        .commits-table td {
+            padding: 4px 8px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .commits-table .hash {
+            font-family: 'JetBrains Mono', monospace;
+            color: #0891b2;
+            width: 70px;
+        }
+
+        .note-box {
+            padding: 0.3cm;
+            border-radius: 4px;
+            margin-top: 0.3cm;
+            font-size: 9pt;
+        }
+
+        .pitfall {
+            background: #fef2f2;
+            border-left: 3px solid #ef4444;
+        }
+
+        .decision {
+            background: #eff6ff;
+            border-left: 3px solid #3b82f6;
+        }
+
+        .achievement {
+            background: #ecfdf5;
+            border-left: 3px solid #10b981;
+        }
+
+        .note-label {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .pitfall .note-label { color: #dc2626; }
+        .decision .note-label { color: #2563eb; }
+        .achievement .note-label { color: #059669; }
+
+        /* Results Page */
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.5cm;
+            margin-top: 0.8cm;
+        }
+
+        .result-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 0.5cm;
+            text-align: center;
+        }
+
+        .result-icon {
+            font-size: 24pt;
+            margin-bottom: 0.3cm;
+        }
+
+        .result-card h3 {
+            font-size: 11pt;
+            font-weight: 700;
+            color: #1a1a2e;
+            margin-bottom: 0.3cm;
+        }
+
+        .result-card ul {
+            list-style: none;
+            text-align: left;
+            font-size: 9pt;
+        }
+
+        .result-card li {
+            padding: 2px 0;
+            color: #475569;
+        }
+
+        .result-card li::before {
+            content: '→ ';
+            color: #10b981;
+        }
+
+        /* Footer */
+        .page-footer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font-size: 8pt;
+            color: #94a3b8;
+            padding: 0.3cm;
+        }
+
+        @media print {
+            .cover {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .phase-number {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .note-box {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Cover Page -->
+    <div class="cover">
+        <span class="cover-badge">🚀 开发实录</span>
+        <h1>Agent-with-TTS<br><span>12小时从零到生产</span></h1>
+        <p class="cover-subtitle">
+            从 create-next-app 空项目到全栈 AI Agent 应用的完整记录<br>
+            云端持久化 · Vercel 部署 · 生产环境验证通过
+        </p>
+        <div class="cover-stats">
+            <div class="cover-stat">
+                <div class="cover-stat-value">12</div>
+                <div class="cover-stat-label">小时</div>
+            </div>
+            <div class="cover-stat">
+                <div class="cover-stat-value">24</div>
+                <div class="cover-stat-label">提交</div>
+            </div>
+            <div class="cover-stat">
+                <div class="cover-stat-value">6</div>
+                <div class="cover-stat-label">阶段</div>
+            </div>
+            <div class="cover-stat">
+                <div class="cover-stat-value">5</div>
+                <div class="cover-stat-label">AI 工具</div>
+            </div>
+        </div>
+        <div class="cover-timeline">2026-02-08 12:49 → 2026-02-09 00:33</div>
+    </div>
+
+    <!-- Phase 1-3 -->
+    <div class="page">
+        <div class="page-header">
+            <h2>⏱️ 开发时间线（上）</h2>
+        </div>
+
+        <div class="phase phase-1">
+            <div class="phase-header">
+                <div class="phase-number">1</div>
+                <div class="phase-title">🔗 核心对话管线</div>
+                <span class="phase-time">12:49 - 13:23</span>
+            </div>
+            <table class="commits-table">
+                <tr><th>提交</th><th>内容</th></tr>
+                <tr><td class="hash">c19ee53</td><td>Kimi K2.5 流式对话 + Fish Speech TTS + Web Speech API STT</td></tr>
+                <tr><td class="hash">5378535</td><td>修复 Moonshot API 域名 (api.moonshot.ai → api.moonshot.cn)</td></tr>
+            </table>
+            <div class="note-box pitfall">
+                <div class="note-label">⚠️ 踩坑</div>
+                <p>Moonshot 国内域名和国际域名不同，API 调用直接 404</p>
+            </div>
+        </div>
+
+        <div class="phase phase-2">
+            <div class="phase-header">
+                <div class="phase-number">2</div>
+                <div class="phase-title">🎙️ 语音引擎三次迁移</div>
+                <span class="phase-time">15:05 - 16:02</span>
+            </div>
+            <table class="commits-table">
+                <tr><th>提交</th><th>内容</th></tr>
+                <tr><td class="hash">6527b74</td><td>STT: Web Speech API → SenseVoice 本地模型</td></tr>
+                <tr><td class="hash">fc7cc41</td><td>STT: SenseVoice 本地 → DashScope Qwen3-ASR-Flash 云端</td></tr>
+                <tr><td class="hash">5bc206b</td><td>TTS: Fish Speech → DashScope Qwen3-TTS-Flash 云端</td></tr>
+                <tr><td class="hash">93deffd</td><td>STT 手动发送 + TTS loading spinner + 播放进度条</td></tr>
+                <tr><td class="hash">94f19cc</td><td>关闭 TTS 自动播放，改为手动点击</td></tr>
+            </table>
+            <div class="note-box pitfall">
+                <div class="note-label">⚠️ 踩坑</div>
+                <p>SenseVoice 本地模型依赖重、加载慢。TTS 自动播放体验差（用户还没看完文字就开始读）</p>
+            </div>
+            <div class="note-box decision">
+                <div class="note-label">💡 决策</div>
+                <p>语音双引擎统一收敛到 DashScope，一个 API Key 搞定 STT + TTS</p>
+            </div>
+        </div>
+
+        <div class="phase phase-3">
+            <div class="phase-header">
+                <div class="phase-number">3</div>
+                <div class="phase-title">🎨 UI 框架搭建</div>
+                <span class="phase-time">16:15 - 16:50</span>
+            </div>
+            <table class="commits-table">
+                <tr><th>提交</th><th>内容</th></tr>
+                <tr><td class="hash">5063ab3</td><td>统一输入容器：文本框 + 模型选择器 + 附件上传</td></tr>
+                <tr><td class="hash">4ab440d</td><td>侧边栏：对话历史、主题切换、多会话管理</td></tr>
+                <tr><td class="hash">a1f5de5</td><td>Markdown 渲染、代码高亮、复制按钮、Toast</td></tr>
+                <tr><td class="hash">89e9514</td><td>录音计时器 + 3 分钟自动停止安全阀</td></tr>
+            </table>
+            <div class="note-box achievement">
+                <div class="note-label">🏆 成就</div>
+                <p>从单轮对话到完整的多会话聊天应用，侧边栏 + 对话管理 + 主题系统一次到位</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Phase 4-5 -->
+    <div class="page">
+        <div class="page-header">
+            <h2>⏱️ 开发时间线（中）</h2>
+        </div>
+
+        <div class="phase phase-4">
+            <div class="phase-header">
+                <div class="phase-number">4</div>
+                <div class="phase-title">⚡ 高级功能</div>
+                <span class="phase-time">20:15 - 22:27</span>
+            </div>
+            <table class="commits-table">
+                <tr><th>提交</th><th>内容</th></tr>
+                <tr><td class="hash">cbae37d</td><td>多模型切换、设置中心（左右分栏 5 个 Tab）、对话管理增强</td></tr>
+                <tr><td class="hash">564b96e</td><td>AI Agent 工具系统：搜索、URL 阅读、天气、时间、Todo</td></tr>
+                <tr><td class="hash">0db1dd2</td><td>TodoWrite 自主规划系统（AI 自动拆解任务 + 侧边栏进度面板）</td></tr>
+                <tr><td class="hash">d6b0565</td><td>AI SDK v6 工具可见性修复 + reasoning 流式 UX</td></tr>
+                <tr><td class="hash">7e14158</td><td>时序 parts 渲染 + 可折叠 PlanCard</td></tr>
+                <tr><td class="hash">dd0f7e4</td><td>侧边栏标题溢出遮挡操作按钮修复</td></tr>
+            </table>
+            <div class="note-box pitfall">
+                <div class="note-label">⚠️ 踩坑</div>
+                <p>AI SDK v6 的 dynamic-tool 类型和旧版 tool-* 前缀不兼容，消息 parts 需要统一归一化处理。reasoning 流式传输中计时器冻结时机不对</p>
+            </div>
+            <div class="note-box decision">
+                <div class="note-label">💡 决策</div>
+                <p>消息 parts 用 NormalizedPart 统一抽象，一套逻辑处理所有消息类型，消除 if/else 泥潭</p>
+            </div>
+        </div>
+
+        <div class="phase phase-5">
+            <div class="phase-header">
+                <div class="phase-number">5</div>
+                <div class="phase-title">🏗️ 架构重构</div>
+                <span class="phase-time">23:28</span>
+            </div>
+            <table class="commits-table">
+                <tr><th>提交</th><th>内容</th></tr>
+                <tr><td class="hash">5111363</td><td>ToolPlugin 架构 + 逐工具开关 + Observability V1 + OpenTelemetry</td></tr>
+            </table>
+            <div class="note-box achievement">
+                <div class="note-label">🏆 成就</div>
+                <p>工具系统从硬编码重构为插件架构 — TOOL_META 注册表 + TOOL_REGISTRY 运行时，新增工具只需一个文件。可观测性系统追踪 input/output tokens、延迟、模型信息</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Phase 6 + Results -->
+    <div class="page">
+        <div class="page-header">
+            <h2>⏱️ 开发时间线（下）</h2>
+        </div>
+
+        <div class="phase phase-6">
+            <div class="phase-header">
+                <div class="phase-number">6</div>
+                <div class="phase-title">☁️ 云端化</div>
+                <span class="phase-time">00:07 - 00:33</span>
+            </div>
+            <table class="commits-table">
+                <tr><th>提交</th><th>内容</th></tr>
+                <tr><td class="hash">eeddaa2</td><td>Supabase Auth + 会话持久化（完整 5 个子阶段）</td></tr>
+                <tr><td class="hash">8a0dbc4</td><td>侧边栏用户菜单：Claude/ChatGPT 风格 Popover</td></tr>
+                <tr><td class="hash">8f10d6c</td><td>对话区域居中留白 + 关闭 Dev 指示器</td></tr>
+                <tr><td class="hash">458b3d4</td><td>设置弹窗加宽</td></tr>
+                <tr><td class="hash">da600a2</td><td>修复 shadcn sm:max-w-lg 覆盖问题</td></tr>
+            </table>
+            <div class="note-box pitfall">
+                <div class="note-label">⚠️ 踩坑</div>
+                <p>• Supabase 默认开启邮件确认 → 注册后 getUser() 返回 null<br>
+                • .env.local 被 gitignore → Vercel 生产环境无凭证<br>
+                • useRef&lt;NodeJS.Timeout&gt;() TS 报错 → 需要显式 null 初始值<br>
+                • shadcn DialogContent 内置 sm:max-w-lg → 必须用同级前缀覆盖</p>
+            </div>
+            <div class="note-box decision">
+                <div class="note-label">💡 决策</div>
+                <p>• 消息同步采用全量替换（DELETE + INSERT），不做逐条 diff<br>
+                • Settings 保留 localStorage，不上云<br>
+                • 服务端铁律：getUser() 验证，绝不用 getSession() 读 JWT</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Final Results -->
+    <div class="page">
+        <div class="page-header">
+            <h2>🎯 最终成果</h2>
+        </div>
+
+        <p style="text-align: center; color: #64748b; margin-bottom: 0.8cm;">24 个提交，从 create-next-app 到生产级 AI Agent 应用</p>
+
+        <div class="results-grid">
+            <div class="result-card">
+                <div class="result-icon">🔗</div>
+                <h3>3 条管线</h3>
+                <ul>
+                    <li>LLM：Kimi K2.5</li>
+                    <li>TTS：DashScope Qwen3-TTS</li>
+                    <li>STT：DashScope Qwen3-ASR</li>
+                </ul>
+            </div>
+
+            <div class="result-card">
+                <div class="result-icon">🛠️</div>
+                <h3>5 个 AI 工具</h3>
+                <ul>
+                    <li>搜索</li>
+                    <li>URL 阅读</li>
+                    <li>天气查询</li>
+                    <li>时间获取</li>
+                    <li>Todo 规划</li>
+                </ul>
+            </div>
+
+            <div class="result-card">
+                <div class="result-icon">👤</div>
+                <h3>完整用户体系</h3>
+                <ul>
+                    <li>注册 / 登录 / 登出</li>
+                    <li>路由保护中间件</li>
+                    <li>API auth guard</li>
+                </ul>
+            </div>
+
+            <div class="result-card">
+                <div class="result-icon">☁️</div>
+                <h3>云端持久化</h3>
+                <ul>
+                    <li>对话跨设备同步</li>
+                    <li>刷新不丢失</li>
+                    <li>Supabase 后端</li>
+                </ul>
+            </div>
+
+            <div class="result-card">
+                <div class="result-icon">🔌</div>
+                <h3>插件架构</h3>
+                <ul>
+                    <li>ToolPlugin 注册表</li>
+                    <li>新工具一文件到位</li>
+                    <li>逐工具开关</li>
+                </ul>
+            </div>
+
+            <div class="result-card">
+                <div class="result-icon">📊</div>
+                <h3>可观测性</h3>
+                <ul>
+                    <li>Token 用量追踪</li>
+                    <li>延迟监控</li>
+                    <li>OpenTelemetry</li>
+                </ul>
+            </div>
+        </div>
+
+        <div style="text-align: center; margin-top: 1.5cm; padding: 0.8cm; background: linear-gradient(135deg, #1a1a2e, #16213e); border-radius: 12px; color: white;">
+            <p style="font-size: 10pt; color: #94a3b8;">起点 → 终点</p>
+            <p style="font-size: 12pt; margin: 0.3cm 0;"><strong>create-next-app</strong> → <strong>全栈 AI Agent 应用</strong></p>
+            <p style="font-size: 10pt; color: #60a5fa;">Vercel + Supabase · E2E 验证通过</p>
+        </div>
+    </div>
+</body>
+</html>
